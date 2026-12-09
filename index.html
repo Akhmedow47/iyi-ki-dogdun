@@ -795,7 +795,7 @@ var VS_SRC =
 "  if(c.z <= 0.05){ gl_Position = vec4(2.0,2.0,2.0,1.0); gl_PointSize = 1.0; vA = 0.0; vCol = vec3(0.0); vCore = 1.0; vHalf = 0.0; vDir = vec2(1.0,0.0); return; }\n" +
 "  vec3 q = proj(w - vec3(aVX,aVY,aVZ)*uShutter);\n" +
 "  vec2 d = c.xy - q.xy;\n" +
-"  float streak = min(length(d), 46.0);\n" +
+"  float streak = min(length(d), 30.0);\n" +
 "  float core = max(uPoint*(0.55 + 0.75*c.z), 1.0);\n" +
 "  gl_PointSize = core + streak;\n" +
 "  vDir = streak > 0.5 ? normalize(d) : vec2(1.0, 0.0);\n" +
@@ -889,10 +889,11 @@ function bind1(buf, loc, arr){ up1(buf, arr); attr1(buf, loc); }
 var ACTIVE = 0, qAcc = 0, qN = 0;
 function autoQuality(dt){
   qAcc += dt; qN++;
-  if(qN < 32) return;
+  if(qN < 20) return;
   var avg = qAcc/qN; qAcc = 0; qN = 0;
-  if(avg > 0.0215 && ACTIVE > N*0.30) ACTIVE = Math.max((N*0.30)|0, (ACTIVE*0.86)|0);
-  else if(avg < 0.0138 && ACTIVE < N)  ACTIVE = Math.min(N, (ACTIVE*1.07)|0 + 500);
+  /* back off quickly when frames run long, creep back up slowly */
+  if(avg > 0.0185 && ACTIVE > N*0.20) ACTIVE = Math.max((N*0.20)|0, (ACTIVE*0.80)|0);
+  else if(avg < 0.0135 && ACTIVE < N)  ACTIVE = Math.min(N, (ACTIVE*1.04)|0 + 300);
 }
 var COLBUF = null, colNeeds = 0;
 var PCAP = 128, PPX = null, PPY = null, PPZ = null, GLZ = null;
@@ -903,9 +904,9 @@ function initPetalGL(){
 }
 
 var MOBILE = Math.min(innerWidth, innerHeight) < 620;
-var N = MOBILE ? 80000 : 200000;
+var N = MOBILE ? 60000 : 160000;
 
-ACTIVE = (N*0.62)|0;
+ACTIVE = (N*(MOBILE ? 0.5 : 0.62))|0;
 var pxs = new Float32Array(N), pys = new Float32Array(N), pzs = new Float32Array(N);
 var vx  = new Float32Array(N), vy  = new Float32Array(N), vz  = new Float32Array(N);
 var tx  = new Float32Array(N), ty  = new Float32Array(N), tz  = new Float32Array(N);
@@ -933,7 +934,7 @@ function scatter(){
 scatter();
 
 function resize(){
-  DPR = Math.min(devicePixelRatio || 1, GL ? 2 : (MOBILE ? 1.25 : 1.35));
+  DPR = Math.min(devicePixelRatio || 1, GL ? (MOBILE ? 1.5 : 2) : (MOBILE ? 1.25 : 1.35));
   var cw = cv.clientWidth  || innerWidth;
   var ch = cv.clientHeight || innerHeight;
   var nw = Math.max(1, Math.round(cw*DPR));
@@ -1032,7 +1033,7 @@ function applyTargets(list, opt){
 }
 
 function go(next, now){
-  colNeeds = 240;
+  colNeeds = 80;              /* colours settle within ~50 frames */
   var prev = state;
   state = next; stateAt = now; settle = 0;
   if(next === "cake"){
