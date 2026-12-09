@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>İyi ki doğdun Hatice</title>
+<meta name="description" content="İyi ki doğdun Hatice">
+<meta name="theme-color" content="#000000">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#000;overflow:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:#fff;-webkit-font-smoothing:antialiased;touch-action:none;cursor:pointer;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+    overscroll-behavior:none;
+  }
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+
+  .top{
+    position:fixed;top:0;left:0;right:0;z-index:5;
+    padding:calc(env(safe-area-inset-top, 0px) + 26px)
+            calc(env(safe-area-inset-right, 0px) + 20px) 0
+            calc(env(safe-area-inset-left, 0px) + 20px);
+    text-align:center;pointer-events:none;
+    opacity:0;transition:opacity .55s ease;
+  }
+  .top.show{opacity:1}
+  .greet{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(28px,5.4vw,54px);font-weight:400;line-height:1.08;
+    transition:opacity .5s ease;
+  }
+  .name{display:block;margin-top:.1em;font-size:.7em;color:#edb9c6;font-style:italic}
+  .label{
+    margin-top:13px;font-size:10px;letter-spacing:.3em;
+    text-transform:uppercase;color:#636363;
+  }
+  .bottom{
+    position:fixed;left:0;right:0;z-index:6;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);
+    padding:0 calc(env(safe-area-inset-right, 0px) + 16px)
+            0 calc(env(safe-area-inset-left, 0px) + 16px);
+    text-align:center;
+    opacity:0;transition:opacity .55s ease;pointer-events:none;
+  }
+  .bottom.show{opacity:1;pointer-events:auto}
+  .replay{
+    font:inherit;font-size:11px;line-height:1;
+    min-height:44px;min-width:44px;
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:0 26px;border-radius:999px;
+    background:transparent;border:1px solid rgba(255,255,255,.22);
+    color:#bdbdbd;cursor:pointer;
+    letter-spacing:.18em;text-transform:uppercase;
+    -webkit-appearance:none;appearance:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    transition:background .2s ease,color .2s ease,border-color .2s ease;
+  }
+  /* a touch device latches :hover after a tap, so the button would stay lit */
+  @media (hover:hover){
+    .replay:hover{
+      background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.42);
+    }
+  }
+  .replay:active{background:rgba(255,255,255,.14);color:#fff}
+
+  .gate{
+    position:fixed;inset:0;z-index:20;
+    /* translucent, so the dust already on the canvas shows faintly through */
+    background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,.74),#000 72%);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    gap:0;transition:opacity .7s ease;
+    padding:0 28px;text-align:center;
+  }
+  .gate.gone{opacity:0;pointer-events:none}
+
+  .gate-heart{
+    width:26px;height:24px;position:relative;margin-bottom:30px;
+    animation:gbeat 1.5s ease-in-out infinite;
+  }
+  .gate-heart::before,.gate-heart::after{
+    content:"";position:absolute;top:0;width:13px;height:21px;
+    background:#c8405c;border-radius:13px 13px 0 0;
+  }
+  .gate-heart::before{left:13px;transform:rotate(-45deg);transform-origin:0 100%}
+  .gate-heart::after{left:0;transform:rotate(45deg);transform-origin:100% 100%}
+  @keyframes gbeat{
+    0%,100%{transform:scale(1)}
+    14%{transform:scale(1.22)}
+    28%{transform:scale(1)}
+    42%{transform:scale(1.14)}
+    56%{transform:scale(1)}
+  }
+
+  .gate p{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(23px,4.6vw,36px);color:#f0e9ea;line-height:1.25;
+  }
+  .gate .sub{
+    margin-top:12px;font-size:12px;letter-spacing:.24em;
+    text-transform:uppercase;color:#6d6d6d;
+  }
+  .gate-btn{
+    margin-top:38px;
+    font:inherit;font-size:13px;letter-spacing:.26em;text-transform:uppercase;
+    min-height:54px;min-width:188px;padding:0 40px;border-radius:999px;
+    background:#c8405c;border:none;color:#fff;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    -webkit-appearance:none;appearance:none;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    animation:gnudge 2.6s ease-in-out infinite;
+    transition:background .2s ease;
+  }
+  /* it has to look pressable, or nobody presses it */
+  @keyframes gnudge{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.055)}
+  }
+  .gate-btn:active{transform:scale(.97);background:#b3374f;animation:none}
+  @media (hover:hover){ .gate-btn:hover{background:#d6485f} }
+
+  .tapHint{
+    position:fixed;left:0;right:0;z-index:6;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 34px);
+    padding:0 24px;text-align:center;pointer-events:none;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(18px,3.8vw,26px);color:#f3d2db;
+    opacity:0;transition:opacity .8s ease;
+  }
+  .tapHint.show{opacity:1}
+  .tapHint small{
+    display:block;margin-top:9px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#8a8a8a;
+    animation:hintPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes hintPulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+  .gate .hint{
+    margin-top:24px;font-size:11px;letter-spacing:.14em;color:#4e4e4e;
+  }
+  /* the line types itself out; every letter is already laid out, so nothing shifts */
+  .gate p .ch{opacity:0;transition:opacity .35s ease}
+  .gate p .ch.on{opacity:1}
+  .gate .sub,.gate-btn,.gate .hint{transition:opacity .9s ease,background .2s ease}
+  .gate.typing .sub,.gate.typing .gate-btn,.gate.typing .hint{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div class="top" id="top">
+  <h1 class="greet">İyi ki doğdun<span class="name" id="who">Hatice</span></h1>
+  <div class="label" id="label">ÇİÇEKLER</div>
+</div>
+<div class="bottom" id="bottom">
+  <button class="replay" id="replay" type="button">Tekrar</button>
+</div>
+<div class="tapHint" id="blowHint">Bir dilek tut…<small>mumları üflemek için dokun</small></div>
+
+<noscript>
+  <div style="position:fixed;inset:0;z-index:99;background:#000;color:#fff;
+              display:flex;align-items:center;justify-content:center;
+              flex-direction:column;gap:18px;padding:32px;text-align:center;
+              font-family:Georgia,'Times New Roman',serif">
+    <p style="font-size:22px;color:#edb9c6;margin:0">Tarayıcıda aç</p>
+    <p style="font-size:15px;line-height:1.55;color:#9a9a9a;margin:0">
+      Dosya önizlemesi bunu oynatamıyor.<br>
+      Gönderdiğim bağlantıya dokun.
+    </p>
+  </div>
+</noscript>
+
+<div class="gate typing" id="gate">
+  <div class="gate-heart"></div>
+  <p id="typed" aria-label="Bugün çok özel biri doğdu…"></p>
+  <div class="sub">düğmeye bas</div>
+  <button class="gate-btn" id="openBtn" type="button">Aç</button>
+  <div class="hint">müziği duymak için sessiz modu kapat</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------------- utils */
+var TAU = Math.PI * 2;
+function rnd(a, b){ return a + Math.random() * (b - a); }
+function mix(a, b, t){ return a + (b - a) * t; }
+function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
+function mixc(c1, c2, t){
+  return [ mix(c1[0],c2[0],t), mix(c1[1],c2[1],t), mix(c1[2],c2[2],t) ];
+}
+function jit(c, n){ return [ c[0]+rnd(-n,n), c[1]+rnd(-n,n), c[2]+rnd(-n,n) ]; }
+function P(out, x, y, z, c){ out.push(x, y, z, c[0], c[1], c[2]); }
+
+function stem(out, n, ax, ay, bx, by, cx, cy, thick, c1, c2){
+  for(var i = 0; i < n; i++){
+    var t = Math.random(), it = 1 - t;
+    var x = it*it*ax + 2*it*t*cx + t*t*bx;
+    var y = it*it*ay + 2*it*t*cy + t*t*by;
+    var th = thick * (0.55 + 0.45*t);
+    P(out, x + rnd(-th,th), y + rnd(-th*0.5,th*0.5), rnd(-0.035,0.035),
+       jit(mixc(c1, c2, t), 10));
+  }
+}
+
+function leaf(out, n, cx, cy, ang, len, wid, c1, c2){
+  var ca = Math.cos(ang), sa = Math.sin(ang);
+  for(var i = 0; i < n; i++){
+    var u = Math.random();
+    var w = Math.sin(Math.PI * Math.pow(u, 0.72));
+    var v = Math.random() < 0.30
+          ? (Math.random() < 0.5 ? -1 : 1) * w * rnd(0.86, 1.0)
+          : rnd(-1, 1) * w;
+    var lx = u*len, ly = v*wid;
+    var c = mixc(c1, c2, u*0.6 + Math.abs(v)*0.4);
+    if(Math.abs(v) < 0.09) c = mixc(c, [182,212,150], 0.45);     /* midrib */
+    else if(Math.abs(Math.sin(u*34)) > 0.93) c = mixc(c, [150,190,130], 0.3);
+    P(out, cx + lx*ca - ly*sa, cy + lx*sa + ly*ca,
+       0.18*Math.sin(u*Math.PI)*v, jit(c, 13));
+  }
+}
+
+/* --------------------------------------------------- geometry in 3 dimensions
+   Every organ is built in its own local frame and mapped into the scene, so a
+   bloom can face any direction instead of lying flat against the screen. */
+function vnorm(v){
+  var l = Math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]) || 1;
+  return [v[0]/l, v[1]/l, v[2]/l];
+}
+function vcross(a, b){
+  return [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+}
+/* local x/y span the bloom's face, local z points the way it is looking */
+function mkFrame(origin, axis){
+  var F = vnorm(axis);
+  var ref = Math.abs(F[1]) > 0.93 ? [0, 0, 1] : [0, 1, 0];
+  var R = vnorm(vcross(ref, F));
+  var U = vcross(F, R);
+  return { R: R, U: U, F: F, o: origin };
+}
+function put(out, fr, x, y, z, c){
+  var sh = rnd(0.74, 1.14);                 /* per-point shading grain */
+  out.push(
+    fr.o[0] + fr.R[0]*x + fr.U[0]*y + fr.F[0]*z,
+    fr.o[1] + fr.R[1]*x + fr.U[1]*y + fr.F[1]*z,
+    fr.o[2] + fr.R[2]*x + fr.U[2]*y + fr.F[2]*z,
+    c[0]*sh, c[1]*sh, c[2]*sh);
+}
+
+/* one tepal / petal: recurved along its length, troughed across it, with a
+   wavy margin and a fringe of pale hairs just past the edge */
+function tepal(out, fr, o){
+  var ca = Math.cos(o.ang), sa = Math.sin(o.ang);
+  var rp = Math.random()*TAU;
+  for(var i = 0; i < o.count; i++){
+    var u = Math.random();
+    var w = o.width(u);
+    var fringe = Math.random() < (o.fringe === undefined ? 0.22 : o.fringe);
+    var sgn = Math.random() < 0.5 ? -1 : 1;
+    var v = fringe ? sgn*w*rnd(0.90, 1.05) : rnd(-1, 1)*w;
+    var e = Math.min(1, Math.abs(v)/(w || 1e-6));
+
+    var along = o.r0 + u*o.len, across = v*o.wid;
+    var z = o.recurve(u);
+    z += o.cup*e*e*(1 - 0.35*u);
+    z += o.ruffle*Math.sin(u*o.rufF + rp)*Math.pow(e, 2.0);
+
+    var x = ca*along - sa*across;
+    var y = sa*along + ca*across;
+    if(fringe){
+      var h = rnd(0, o.wid*0.15)*rnd(0.2, 1);
+      x += -sa*sgn*h; y += ca*sgn*h; z += rnd(-0.012, 0.012)*o.len;
+    }
+    put(out, fr, x, y, z, o.color(u, e, fringe));
+  }
+}
+
+/* --------------------------------------------------------------- the lily */
+function lilyFlower(out, origin, axis, L, white){
+  var fr = mkFrame(origin, axis), base = rnd(0, TAU), i, j;
+
+  for(i = 0; i < 6; i++){
+    tepal(out, fr, {
+      count: 6400, ang: base + i/6*TAU + rnd(-0.05, 0.05),
+      r0: 0.03*L, len: 0.95*L, wid: 0.325*L,
+      cup: 0.22*L, ruffle: 0.075*L, rufF: 7.0, fringe: 0.15,
+      recurve: function(u){ return L*(0.46*u - 0.80*u*u); },
+      /* broad through the middle, drawn to a point only at the very tip */
+      width: function(u){ return Math.pow(Math.sin(Math.PI*Math.pow(u, 0.40)), 0.70); },
+      color: function(u, e, fringe){
+        if(white){
+          /* a cream lily, to give the bunch somewhere bright to rest */
+          if(fringe) return mixc([255,253,250], [252,240,228], Math.random());
+          var wc = mixc([252,240,219], [222,200,172], u*0.60);
+          wc = mixc(wc, [244,168,134], Math.pow(1-u, 2.1)*0.68);     /* warm throat */
+          if(e < 0.20) wc = mixc(wc, [214,190,152], (1 - e/0.20)*0.42);
+          wc = mixc(wc, [255,250,240], Math.pow(e, 4.0)*0.50);
+          return wc;
+        }
+        if(fringe) return mixc([255,244,248], [250,186,206], Math.random());
+        var c = mixc([214,10,70], [150,4,44], u*0.62);
+        c = mixc(c, [252,96,140], Math.pow(1-u, 2.0)*0.60);      /* lit throat */
+        if(e < 0.20) c = mixc(c, [252,128,170], (1 - e/0.20)*0.45); /* midrib */
+        c = mixc(c, [255,232,240], Math.pow(e, 4.4)*0.72);        /* pale rim */
+        if(Math.random() < 0.07 && u > 0.10 && e < 0.70) c = [88, 4, 32];
+        return c;
+      }
+    });
+  }
+
+  /* six stamens and a pistil. the filament bows outward, and the anther is
+     laid along the tangent at the filament's tip */
+  for(i = 0; i < 7; i++){
+    var pist = (i === 6);
+    var a = base + i/6*TAU + 0.30, ca = Math.cos(a), sa = Math.sin(a);
+    var spread = pist ? 0.26 : rnd(0.52, 0.66);
+    var fl = L*(pist ? 0.80 : rnd(0.55, 0.70));
+    var at = function(t){
+      var r = spread*fl*t*t;
+      return [ca*r, sa*r, fl*t*(1 - 0.15*t)];
+    };
+    var jj = 0.006*L;
+    for(j = 0; j < 520; j++){
+      var t = Math.random(), q = at(t);
+      var c = pist ? mixc([174,196,104],[204,214,126], t)
+                   : (white ? mixc([214,206,146], [226,176,86], t)
+                            : mixc([206,222,96], [248,206,56], t));
+      put(out, fr, q[0]+rnd(-jj,jj), q[1]+rnd(-jj,jj), q[2]+rnd(-jj,jj), c);
+    }
+    var tip = at(1), t0 = at(0.96);
+    var ax = vnorm([tip[0]-t0[0], tip[1]-t0[1], tip[2]-t0[2]]);
+    var side = vnorm(vcross(ax, [ca, sa, 0.3]));
+    var o2 = vcross(ax, side);
+    var rr = (pist ? 0.034 : 0.024)*L, hl = (pist ? 0.030 : 0.080)*L;
+    for(j = 0; j < (pist ? 240 : 520); j++){
+      var sS = rnd(-1, 1), th = Math.random()*TAU;
+      var k2 = Math.sqrt(Math.max(0, 1 - sS*sS))*rr;
+      var cth = Math.cos(th)*k2, sth = Math.sin(th)*k2;
+      var c2 = pist ? [196, 214, 122]
+                    : (white ? mixc([198,132,58], [132,78,30], Math.random()*0.75)
+                             : mixc([232,100,26], [150,44,12], Math.random()*0.75));
+      put(out, fr,
+          tip[0] + ax[0]*sS*hl + side[0]*cth + o2[0]*sth,
+          tip[1] + ax[1]*sS*hl + side[1]*cth + o2[1]*sth,
+          tip[2] + ax[2]*sS*hl + side[2]*cth + o2[2]*sth, c2);
+    }
+  }
+}
+
+/* a closed bud, three ridges down its side */
+function lilyBud(out, origin, axis, L){
+  var fr = mkFrame(origin, axis);
+  for(var i = 0; i < 2600; i++){
+    var t = Math.random(), th = Math.random()*TAU;
+    var rad = L*0.155*Math.sin(Math.PI*Math.pow(t, 0.60))*(1 - 0.22*t);
+    var ridge = 0.86 + 0.14*Math.cos(th*3);
+    var c = mixc([142,172,70], [212,208,104], t);
+    if(Math.cos(th*3) > 0.70) c = mixc(c, [190,62,92], 0.40*t);
+    put(out, fr, Math.cos(th)*rad*ridge, Math.sin(th)*rad*ridge, t*L*0.95, c);
+  }
+}
+
+/* --------------------------------------------------------------- the rose */
+function roseFlower(out, origin, axis, L){
+  var fr = mkFrame(origin, axis), ring, i;
+  for(ring = 0; ring < 7; ring++){
+    var R = (0.050 + ring*0.062)*L, cnt = 4 + ring*2, open = ring/6;
+    for(i = 0; i < cnt; i++){
+      (function(idx, R, cnt, open){
+        tepal(out, fr, {
+          count: 240, ang: idx/cnt*TAU + ring*0.7,
+          r0: R*0.32, len: R + 0.15*L, wid: (0.072 + ring*0.015)*L,
+          cup: (0.34 - open*0.22)*L, ruffle: 0.020*L, rufF: 6.0, fringe: 0.16,
+          recurve: function(u){ return L*((0.30 - open*0.40)*(1-u) - 0.08*u*u*open); },
+          width: function(u){ return Math.sin(Math.PI*Math.pow(u, 0.55)); },
+          color: function(u, e, fringe){
+            var c = mixc([104,6,28], [220,36,74], open*0.66 + u*0.34);
+            c = mixc(c, [252,150,174], Math.pow(e,2)*0.52 + Math.pow(u,3)*0.40);
+            if(fringe || u > 0.90) c = mixc(c, [255,208,220], 0.55);
+            return c;
+          }
+        });
+      })(i, R, cnt, open);
+    }
+  }
+  for(i = 0; i < 6; i++){
+    tepal(out, fr, {
+      count: 110, ang: rnd(0, TAU),
+      r0: 0.30*L, len: 0.26*L, wid: 0.045*L,
+      cup: 0, ruffle: 0.01*L, rufF: 5, fringe: 0.1,
+      recurve: function(u){ return -0.26*L*u; },
+      width: function(u){ return 1 - u; },
+      color: function(u){ return mixc([74,152,58], [36,94,38], u); }
+    });
+  }
+}
+
+/* ----------------------------------------------------------- the lavender */
+function lavenderStem(out, origin, axis, L){
+  var fr = mkFrame(origin, axis), i, j;
+  var FN = 86;
+  for(i = 0; i < FN; i++){
+    var ft = i/FN, fy = ft*L;
+    var spread = 0.098*L*(1 - ft*0.62);
+    var tint = mixc([130,94,216], [190,154,240], ft*0.7 + Math.random()*0.3);
+    for(j = 0; j < 48; j++){
+      var a = Math.random()*TAU, rr = Math.pow(Math.random(), 0.55)*spread;
+      put(out, fr, Math.cos(a)*rr, fy + rnd(-.018,.018)*L, Math.sin(a)*rr*0.9, tint);
+    }
+  }
+}
+
+/* one directional pass over the finished bouquet: what sits further back,
+   and lower in the bundle, falls into shadow */
+function shadePass(o){
+  for(var i = 0; i < o.length; i += 6){
+    var front = clamp((o[i+2] + 0.32)/0.70, 0, 1);
+    var up    = clamp((o[i+1] + 0.72)/1.25, 0, 1);
+    var f = 0.40 + 0.60*(0.62*front + 0.38*up);
+    o[i+3] *= f; o[i+4] *= f; o[i+5] *= f;
+  }
+}
+
+/* --------------------------------------------------------- THE  BOUQUET */
+function bouquet(){
+  var o = [], i;
+  var TIEX = 0.0, TIEY = -0.62;
+  var GA = [84,158,66], GB = [22,68,30];
+
+  /* each bloom gets a position and a direction to look in, so the bunch
+     opens outward the way a hand-tied bouquet actually does */
+  var layout = [
+    /* one cream lily is the focal point; the crimson ones frame it */
+    { f:"lily", x:-0.02, y: 0.20, L:0.54, ax:[-0.04, 0.02, 1.00], white:1 },
+    { f:"lily", x:-0.46, y: 0.42, L:0.46, ax:[-0.48, 0.30, 0.82] },
+    { f:"lily", x: 0.48, y: 0.10, L:0.46, ax:[ 0.52, 0.02, 0.85] },
+
+    /* buds reach out on the diagonals to break the circle */
+    { f:"bud",  x: 0.40, y: 0.74, L:0.34, ax:[ 0.34, 0.90, 0.28] },
+    { f:"bud",  x:-0.66, y:-0.06, L:0.28, ax:[-0.86, 0.06, 0.50] },
+
+    { f:"rose", x:-0.34, y:-0.30, L:0.27, ax:[-0.36,-0.34, 0.87] },
+    { f:"rose", x: 0.36, y:-0.32, L:0.26, ax:[ 0.38,-0.36, 0.85] },
+
+    { f:"lav",  x:-0.70, y: 0.36, L:0.36, ax:[-0.58, 0.76, 0.30] },
+    { f:"lav",  x: 0.70, y: 0.42, L:0.34, ax:[ 0.56, 0.78, 0.28] },
+    { f:"lav",  x: 0.12, y: 0.66, L:0.30, ax:[ 0.12, 0.96, 0.25] }
+  ];
+
+  leaf(o, 700, -0.32, -0.12, Math.PI*0.86, 0.62, 0.17, GA, GB);
+  leaf(o, 700,  0.32, -0.12, Math.PI*0.14, 0.60, 0.16, GA, GB);
+  leaf(o, 560, -0.14, -0.04, Math.PI*0.70, 0.54, 0.13, GA, GB);
+  leaf(o, 560,  0.14, -0.04, Math.PI*0.30, 0.52, 0.13, GA, GB);
+  leaf(o, 460, -0.02,  0.08, Math.PI*0.52, 0.48, 0.11, GA, GB);
+  leaf(o, 430, -0.46, -0.30, Math.PI*1.08, 0.40, 0.11, GA, GB);
+  leaf(o, 430,  0.46, -0.30, Math.PI*1.92, 0.40, 0.11, GA, GB);
+
+  for(i = 0; i < layout.length; i++){
+    var b = layout[i];
+    stem(o, 360, b.x, b.y - b.L*0.45, TIEX, TIEY,
+         b.x*0.55, mix(b.y, TIEY, 0.55), 0.016, GA, GB);
+  }
+
+  for(i = 0; i < layout.length; i++){
+    var q = layout[i];
+    var at = [q.x, q.y, rnd(-0.06, 0.12)];
+    if(q.f === "lily") lilyFlower(o, at, q.ax, q.L, q.white);
+    else if(q.f === "rose") roseFlower(o, at, q.ax, q.L);
+    else if(q.f === "lav")  lavenderStem(o, at, q.ax, q.L);
+    else if(q.f === "bud")  lilyBud(o, at, q.ax, q.L);
+  }
+
+  /* gypsophila: tiny pale florets filling the gaps */
+  for(i = 0; i < 260; i++){
+    var ga = rnd(0, Math.PI), grr = rnd(0.30, 0.78);
+    var gx = Math.cos(ga)*grr*1.08, gy = Math.sin(ga)*grr*0.80 + 0.02;
+    if(gy < -0.22) continue;
+    var gc = mixc([255,250,244], [248,214,226], Math.random()*0.6);
+    for(var k = 0; k < 26; k++){
+      var aa = Math.random()*TAU, rr2 = Math.pow(Math.random(), 0.5)*0.022;
+      P(o, gx + Math.cos(aa)*rr2, gy + Math.sin(aa)*rr2, rnd(0.10, 0.26), jit(gc, 12));
+    }
+  }
+
+  for(i = 0; i < 9; i++){
+    var ox = rnd(-0.055, 0.055);
+    stem(o, 260, TIEX + ox*0.4, TIEY, TIEX + ox*1.9, -1.06,
+         TIEX + ox, -0.86, 0.013, GA, GB);
+  }
+
+  var RA = [246,174,196], RB = [208,98,136];
+  for(i = 0; i < 1900; i++){
+    var t = Math.random()*TAU, side = Math.random() < 0.5 ? -1 : 1;
+    var rr3 = 0.085*(0.72 + 0.28*Math.random());
+    P(o, TIEX + side*0.085 + Math.cos(t)*rr3*1.25,
+         TIEY - 0.015 + Math.sin(t)*rr3*0.72,
+         Math.sin(t)*0.04 + 0.05,
+         jit(mixc(RA, RB, Math.abs(Math.sin(t))), 16));
+  }
+  for(i = 0; i < 1200; i++){
+    var tt = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
+    P(o, TIEX + sd*(0.05 + tt*0.13) + rnd(-.012,.012),
+         TIEY - 0.04 - tt*0.20 + rnd(-.012,.012), 0.06,
+         jit(mixc(RA, RB, tt), 16));
+  }
+  for(i = 0; i < 560; i++)
+    P(o, TIEX + rnd(-.055,.055), TIEY + rnd(-.03,.03), rnd(-.04,.08),
+       jit(mixc(RB, [150,56,88], Math.random()), 14));
+
+  shadePass(o);
+  return o;
+}
+
+/* "HAPPY BIRTHDAY" sampled out of an offscreen canvas */
+function words(){
+  var o = [];
+  var cv = document.createElement("canvas");
+  cv.width = 1500; cv.height = 620;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+
+  var who = (NAME || "").trim();
+  /* Turkish uppercases i to İ, which a plain toUpperCase would get wrong */
+  var up = who && who.toLocaleUpperCase ? who.toLocaleUpperCase("tr") : who.toUpperCase();
+  var lines = who ? ["İYİ Kİ", "DOĞDUN", up] : ["İYİ Kİ", "DOĞDUN"];
+  var size = who ? 162 : 196, step = size*1.06;
+  var top = 310 - step*(lines.length - 1)/2;
+  for(var li = 0; li < lines.length; li++){
+    g.font = "700 " + (li === 2 ? size*0.86 : size) + "px Georgia,'Times New Roman',serif";
+    g.fillText(lines[li], 750, top + li*step);
+  }
+  var d = g.getImageData(0, 0, cv.width, cv.height).data;
+  for(var y = 0; y < cv.height; y++){
+    for(var x = 0; x < cv.width; x++){
+      if(d[(y*cv.width + x)*4 + 3] < 130) continue;
+      var nx = (x/cv.width - 0.5)*2.14;
+      var ny = -(y/cv.height - 0.5)*0.95;
+      var c = mixc([255,206,96], [248,120,158], x/cv.width);
+      P(o, nx + rnd(-.004,.004), ny + rnd(-.004,.004), rnd(-0.06, 0.06), jit(c, 18));
+    }
+  }
+  cv.width = cv.height = 0;   /* release the scratch bitmap */
+  return o;
+}
+
+/* ------------------------------------------------------------------ sound
+   Everything is synthesised with the Web Audio API, so there are no
+   audio files to ship and nothing to load. */
+var AC = null, master = null, NOISE = null;
+
+function initAudio(){
+  if(AC) return;
+  var C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return;
+  AC = new C();
+  master = AC.createGain();
+  master.gain.value = 0.85;
+  var lim = AC.createDynamicsCompressor();
+  lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20;
+  lim.attack.value = 0.003; lim.release.value = 0.12;
+  master.connect(lim); lim.connect(AC.destination);
+  NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+  var d = NOISE.getChannelData(0);
+  for(var i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+}
+
+/* "Happy Birthday to You" as a music box: every note is two sines (the note
+   and its octave) with a fast attack and a long exponential tail, so they
+   ring over each other the way struck metal tines do. */
+var SONG = [];
+function stopSong(){
+  for(var i = 0; i < SONG.length; i++){ try{ SONG[i].stop(); }catch(e){} }
+  SONG = [];
+}
+function tine(f, t, beats, beat){
+  var dur = Math.max(beats*beat*1.9, 0.75);
+  for(var h = 0; h < 2; h++){
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = h ? "sine" : "triangle";
+    o.frequency.value = f*(h ? 2 : 1);
+    var peak = h ? 0.05 : 0.17;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.04);
+    SONG.push(o);
+  }
+}
+var G4=392.00, A4=440.00, B4=493.88, C5=523.25, D5=587.33, E5=659.25, F5=698.46, G5=783.99;
+var TUNE = [
+  [G4,.5],[G4,.5],[A4,1],[G4,1],[C5,1],[B4,2],
+  [G4,.5],[G4,.5],[A4,1],[G4,1],[D5,1],[C5,2],
+  [G4,.5],[G4,.5],[G5,1],[E5,1],[C5,1],[B4,1],[A4,2],
+  [F5,.5],[F5,.5],[E5,1],[C5,1],[D5,1],[C5,2]
+];
+function playSong(delay){
+  if(!AC) return;
+  stopSong();
+  var beat = 0.40, t = AC.currentTime + 0.18 + (delay || 0);
+  for(var i = 0; i < TUNE.length; i++){
+    tine(TUNE[i][0], t, TUNE[i][1], beat);
+    t += TUNE[i][1]*beat;
+  }
+}
+
+var NAME = new URLSearchParams(location.search).get("name") || "Hatice";
+document.getElementById("who").textContent = NAME;
+
+/* ---------------------------------------------------------- the cake
+   Two iced tiers on a plate, beads round each base, sprinkles, and five
+   striped candles. The flames go last in the list so the frame loop can
+   find them and make them flicker. */
+var CAKE_FLAME_START = 0, CAKE_FC = [], FLAME_Y = 0.425;
+function cake(){
+  var o = [], i, j;
+  function lightAt(th){
+    return 0.50 + 0.50*clamp(0.5 + 0.5*(-0.55*Math.cos(th) + 0.83*Math.sin(th)), 0, 1);
+  }
+  function shade(c, s){ return [c[0]*s, c[1]*s, c[2]*s]; }
+
+  for(i = 0; i < 9000; i++){                                   /* plate */
+    var pr = Math.sqrt(Math.random())*0.80, pa = Math.random()*TAU;
+    var rimP = pr > 0.72;
+    var pc = rimP ? [222,226,240] : [150,156,176];
+    P(o, Math.cos(pa)*pr, -0.66 + (rimP ? 0.012 : 0), Math.sin(pa)*pr,
+       jit(shade(pc, 0.55 + 0.45*(pr/0.8)*lightAt(pa)), 8));
+  }
+
+  function tier(r, y0, y1, nSide, nTop, body, icing, drips, bead){
+    var k;
+    for(k = 0; k < nSide; k++){
+      var th = Math.random()*TAU, y = rnd(y0, y1);
+      var drip = 0.03 + drips*Math.pow(Math.max(0, Math.sin(th*7 + 0.6)), 5)
+               + drips*0.5*Math.pow(Math.max(0, Math.sin(th*11 + 2.1)), 7);
+      var c = (y1 - y) < drip ? icing : body;
+      P(o, Math.cos(th)*r, y, Math.sin(th)*r, jit(shade(c, lightAt(th)), 10));
+    }
+    for(k = 0; k < nTop; k++){
+      var tr = Math.sqrt(Math.random())*r, ta = Math.random()*TAU;
+      P(o, Math.cos(ta)*tr, y1, Math.sin(ta)*tr, jit(shade(icing, 0.82 + 0.18*lightAt(ta)), 8));
+    }
+    var nb = Math.round(r*TAU/0.055);
+    for(k = 0; k < nb; k++){
+      var ba = k/nb*TAU, bx = Math.cos(ba)*(r + 0.012), bz = Math.sin(ba)*(r + 0.012);
+      for(var q = 0; q < 70; q++){
+        var u = rnd(-1, 1), w = Math.random()*TAU, s = Math.sqrt(1 - u*u)*0.024;
+        P(o, bx + Math.cos(w)*s, y0 + 0.024 + u*0.024, bz + Math.sin(w)*s,
+           jit(shade(bead, lightAt(ba)*(0.8 + 0.2*u)), 8));
+      }
+    }
+  }
+  tier(0.56, -0.64, -0.20, 34000, 9000, [236,112,156], [255,236,242], 0.10, [255,246,250]);
+
+  var spr = [[255,214,90], [120,200,255], [150,230,160], [200,150,255], [255,255,255]];
+  for(i = 0; i < 260; i++){                                   /* sprinkles */
+    var sa = Math.random()*TAU, sy = rnd(-0.58, -0.40);
+    var sc = spr[(Math.random()*spr.length)|0], sl = rnd(-1, 1);
+    for(j = 0; j < 14; j++){
+      var st = (j/13 - 0.5)*0.03;
+      P(o, Math.cos(sa + st*sl*1.8)*0.565, sy + st, Math.sin(sa + st*sl*1.8)*0.565,
+         shade(sc, lightAt(sa)));
+    }
+  }
+
+  tier(0.38, -0.20, 0.16, 22000, 6500, [255,238,228], [244,118,160], 0.08, [244,140,176]);
+
+  var CN = 5, cpos = [];
+  for(i = 0; i < CN; i++){
+    var ca = i/CN*TAU + 0.35;
+    cpos.push(Math.cos(ca)*0.20, Math.sin(ca)*0.20);
+  }
+  for(i = 0; i < CN; i++){                                    /* candles */
+    var cx0 = cpos[i*2], cz0 = cpos[i*2+1];
+    for(j = 0; j < 1600; j++){
+      var a = Math.random()*TAU, cy0 = rnd(0.16, 0.40);
+      var cc = Math.sin(a + cy0*70) > 0 ? [255,150,186] : [255,248,250];
+      P(o, cx0 + Math.cos(a)*0.022, cy0, cz0 + Math.sin(a)*0.022, jit(shade(cc, lightAt(a)), 8));
+    }
+    for(j = 0; j < 70; j++)
+      P(o, cx0 + rnd(-.003,.003), rnd(0.40, FLAME_Y), cz0 + rnd(-.003,.003), [70,50,40]);
+  }
+
+  CAKE_FLAME_START = o.length/6; CAKE_FC = [];
+  for(i = 0; i < CN; i++){                                    /* flames */
+    var fx = cpos[i*2], fz = cpos[i*2+1];
+    for(j = 0; j < 1500; j++){
+      var t = Math.pow(Math.random(), 0.8);
+      var rad = 0.034*Math.sin(Math.PI*Math.pow(t, 0.45))*(1 - 0.35*t);
+      var rr = rad*Math.sqrt(Math.random()), aa = Math.random()*TAU;
+      var rn = rad > 0 ? rr/rad : 0;
+      var fc = mixc([255,252,226], [255,196,70], clamp(rn*1.1 + t*0.3, 0, 1));
+      fc = mixc(fc, [255,120,36], clamp((rn - 0.6)*2.2, 0, 1));
+      if(t < 0.14) fc = mixc(fc, [110,150,255], (0.14 - t)/0.14*0.55);
+      P(o, fx + Math.cos(aa)*rr, FLAME_Y + t*0.13, fz + Math.sin(aa)*rr, fc);
+      CAKE_FC.push(fx, fz);
+    }
+    for(j = 0; j < 260; j++){                                  /* glow */
+      var hr = 0.03 + Math.random()*0.07, ha = Math.random()*TAU;
+      P(o, fx + Math.cos(ha)*hr, FLAME_Y + 0.05 + rnd(-0.05, 0.07), fz + Math.sin(ha)*hr,
+         [140, 84, 30]);
+      CAKE_FC.push(fx, fz);
+    }
+  }
+  return o;
+}
+
+/* which particles became flame, so they can flicker and be blown out */
+var FI = null, FX0 = null, FY0 = null, FCX = null, FCZ = null, FCN = 0, blownAt = 0;
+function mapFlames(list){
+  var count = list.length/6, idx = [];
+  for(var i = 0; i < N; i++){
+    var m = (((i*48611) % N)*count/N | 0) - CAKE_FLAME_START;   /* as applyTargets */
+    if(m >= 0) idx.push(i, m);
+  }
+  FCN = idx.length/2;
+  FI = new Int32Array(FCN); FX0 = new Float32Array(FCN); FY0 = new Float32Array(FCN);
+  FCX = new Float32Array(FCN); FCZ = new Float32Array(FCN);
+  for(var k = 0; k < FCN; k++){
+    var p = idx[k*2], q = idx[k*2+1];
+    FI[k] = p; FX0[k] = tx[p]; FY0[k] = ty[p];
+    FCX[k] = CAKE_FC[q*2]; FCZ[k] = CAKE_FC[q*2+1];
+  }
+}
+
+/* a breath: a band of noise that sweeps up and dies away */
+function whoosh(){
+  if(!AC) return;
+  var t = AC.currentTime + 0.01;
+  var s = AC.createBufferSource(); s.buffer = NOISE; s.loop = true;
+  var f = AC.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.7;
+  f.frequency.setValueAtTime(500, t);
+  f.frequency.exponentialRampToValueAtTime(1800, t + 0.25);
+  f.frequency.exponentialRampToValueAtTime(700, t + 0.6);
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.35, t + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+  s.connect(f); f.connect(g); g.connect(master);
+  s.start(t); s.stop(t + 0.7);
+}
+function sparkle(){
+  if(!AC) return;
+  var arp = [C5, E5, G5, 1046.5], ta = AC.currentTime + 0.25;
+  for(var ai = 0; ai < arp.length; ai++) tine(arp[ai], ta + ai*0.13, 1.2, 0.4);
+}
+
+
+/* --------------------------------------------------------------- engine */
+var cv = document.getElementById("c");
+var GL = null, ctx = null;
+try {
+  GL = cv.getContext("webgl", { alpha:false, antialias:false, depth:false,
+                                stencil:false, preserveDrawingBuffer:false })
+    || cv.getContext("experimental-webgl", { alpha:false, antialias:false, depth:false });
+} catch(e){ GL = null; }
+if(!GL) ctx = cv.getContext("2d", { alpha:false });
+window.__R = GL ? "webgl" : "2d";
+var W = 0, H = 0, DPR = 1, img = null, D = null, B32 = null;
+
+/* ----------------------------------------------------------- GPU renderer
+   The particle arrays are handed to the graphics card as-is and the vertex
+   shader does the projection, so the per-frame JavaScript is only physics.
+   Trails: project the particle twice, once where it is and once where it was
+   a shutter-interval ago, and stretch the sprite across the gap. */
+var VS_SRC =
+"attribute float aX, aY, aZ, aVX, aVY, aVZ, aLit;\n" +
+"attribute vec3 aCol;\n" +
+"uniform vec2 uRotY, uRotX;\n" +
+"uniform float uFOV, uS, uGain, uPoint, uShutter;\n" +
+"uniform vec2 uCenter, uView, uSquash;\n" +
+"varying vec3 vCol;\n" +
+"varying float vA, vCore, vHalf;\n" +
+"varying vec2 vDir;\n" +
+"vec3 proj(vec3 w){\n" +
+"  float X = w.x*uRotY.x - w.z*uRotY.y;\n" +
+"  float Z = w.x*uRotY.y + w.z*uRotY.x;\n" +
+"  float Y = w.y*uRotX.x - Z*uRotX.y;\n" +
+"  float Zc = w.y*uRotX.y + Z*uRotX.x;\n" +
+"  float p = uFOV/(uFOV + Zc);\n" +
+"  return vec3(uCenter.x + X*uS*p, uCenter.y - Y*uS*p, p);\n" +
+"}\n" +
+"void main(){\n" +
+"  float ex = 1.0 + aLit*0.30;\n" +
+"  vec3 w = vec3(aX*ex*uSquash.x, aY*ex*uSquash.y, aZ*ex);\n" +
+"  vec3 c = proj(w);\n" +
+"  if(c.z <= 0.05){ gl_Position = vec4(2.0,2.0,2.0,1.0); gl_PointSize = 1.0; vA = 0.0; vCol = vec3(0.0); vCore = 1.0; vHalf = 0.0; vDir = vec2(1.0,0.0); return; }\n" +
+"  vec3 q = proj(w - vec3(aVX,aVY,aVZ)*uShutter);\n" +
+"  vec2 d = c.xy - q.xy;\n" +
+"  float streak = min(length(d), 46.0);\n" +
+"  float core = max(uPoint*(0.55 + 0.75*c.z), 1.0);\n" +
+"  gl_PointSize = core + streak;\n" +
+"  vDir = streak > 0.5 ? normalize(d) : vec2(1.0, 0.0);\n" +
+"  vHalf = streak/(core + streak);\n" +
+"  vCore = core/(core + streak);\n" +
+"  gl_Position = vec4((c.x/uView.x)*2.0 - 1.0, 1.0 - (c.y/uView.y)*2.0, 0.0, 1.0);\n" +
+"  vCol = aCol*(1.0/255.0);\n" +
+"  float a = (0.34 + 0.66*c.z)*uGain*(1.0 + aLit*1.25);\n" +
+"  a *= core/(core + streak*0.6);\n" +   /* a long streak spreads the same light */
+"  vA = a;\n" +
+"}\n";
+
+var FS_SRC =
+"precision mediump float;\n" +
+"varying vec3 vCol;\n" +
+"varying float vA, vCore, vHalf;\n" +
+"varying vec2 vDir;\n" +
+"void main(){\n" +
+"  vec2 p = gl_PointCoord - vec2(0.5);\n" +
+"  float hl = vHalf*0.5;\n" +
+"  float along = dot(p, vDir);\n" +
+"  float perp  = dot(p, vec2(-vDir.y, vDir.x));\n" +
+"  float d = length(vec2(max(abs(along) - hl, 0.0), perp))/max(vCore, 1e-4);\n" +
+"  if(d > 0.5) discard;\n" +
+"  float a = smoothstep(0.5, 0.10, d);\n" +
+"  a *= hl > 0.0 ? mix(0.18, 1.0, clamp((along + hl)/(2.0*hl), 0.0, 1.0)) : 1.0;\n" +
+"  a = pow(a, 1.4)*vA;\n" +
+"  gl_FragColor = vec4(vCol*a, a);\n" +
+"}\n";
+
+var PROG = null, GLU = {}, GLB = {}, LITA = null;
+
+function glShader(type, src){
+  var sh = GL.createShader(type);
+  GL.shaderSource(sh, src); GL.compileShader(sh);
+  if(!GL.getShaderParameter(sh, GL.COMPILE_STATUS)){
+    console.warn("shader:", GL.getShaderInfoLog(sh)); return null;
+  }
+  return sh;
+}
+function glBuf(arr){
+  var b = GL.createBuffer();
+  GL.bindBuffer(GL.ARRAY_BUFFER, b);
+  GL.bufferData(GL.ARRAY_BUFFER, arr, GL.DYNAMIC_DRAW);
+  return b;
+}
+function initGL(){
+  var vs = glShader(GL.VERTEX_SHADER, VS_SRC), fs = glShader(GL.FRAGMENT_SHADER, FS_SRC);
+  if(!vs || !fs){ GL = null; return false; }
+  PROG = GL.createProgram();
+  GL.attachShader(PROG, vs); GL.attachShader(PROG, fs); GL.linkProgram(PROG);
+  if(!GL.getProgramParameter(PROG, GL.LINK_STATUS)){
+    console.warn("link:", GL.getProgramInfoLog(PROG)); GL = null; return false;
+  }
+  GL.useProgram(PROG);
+  var names = ["uRotY","uRotX","uFOV","uS","uGain","uPoint","uShutter","uCenter","uView","uSquash"];
+  for(var i = 0; i < names.length; i++) GLU[names[i]] = GL.getUniformLocation(PROG, names[i]);
+
+  LITA  = new Float32Array(N);
+  GLB.x = glBuf(pxs); GLB.y = glBuf(pys); GLB.z = glBuf(pzs);
+  GLB.vx = glBuf(vx); GLB.vy = glBuf(vy); GLB.vz = glBuf(vz);
+  GLB.lit = glBuf(LITA);
+  GLB.col = glBuf(new Float32Array(N*3));
+  var A = {};
+  var an = ["aX","aY","aZ","aVX","aVY","aVZ","aLit","aCol"];
+  for(var j = 0; j < an.length; j++) A[an[j]] = GL.getAttribLocation(PROG, an[j]);
+  GLB.A = A;
+  GL.disable(GL.DEPTH_TEST);
+  GL.enable(GL.BLEND);
+  /* premultiplied: additive while the sprite is translucent */
+  GL.blendFunc(GL.ONE, GL.ONE_MINUS_SRC_ALPHA);
+  GL.clearColor(0, 0, 0, 1);
+  cv.addEventListener("webglcontextlost", function(e){ e.preventDefault(); }, false);
+  return true;
+}
+function attr1(buf, loc){
+  if(loc < 0) return;
+  GL.bindBuffer(GL.ARRAY_BUFFER, buf);
+  GL.enableVertexAttribArray(loc);
+  GL.vertexAttribPointer(loc, 1, GL.FLOAT, false, 0, 0);
+}
+function up1(buf, arr){
+  GL.bindBuffer(GL.ARRAY_BUFFER, buf);
+  GL.bufferSubData(GL.ARRAY_BUFFER, 0, ACTIVE < arr.length ? arr.subarray(0, ACTIVE) : arr);
+}
+function bind1(buf, loc, arr){ up1(buf, arr); attr1(buf, loc); }
+
+/* ------------------------------------------------ automatic quality
+   No two phones are the same, so the card measures its own frame time and
+   moves the particle count until it is smooth. */
+var ACTIVE = 0, qAcc = 0, qN = 0;
+function autoQuality(dt){
+  qAcc += dt; qN++;
+  if(qN < 32) return;
+  var avg = qAcc/qN; qAcc = 0; qN = 0;
+  if(avg > 0.0215 && ACTIVE > N*0.30) ACTIVE = Math.max((N*0.30)|0, (ACTIVE*0.86)|0);
+  else if(avg < 0.0138 && ACTIVE < N)  ACTIVE = Math.min(N, (ACTIVE*1.07)|0 + 500);
+}
+var COLBUF = null, colNeeds = 0;
+var PCAP = 128, PPX = null, PPY = null, PPZ = null, GLZ = null;
+function initPetalGL(){
+  PPX = new Float32Array(PCAP); PPY = new Float32Array(PCAP); PPZ = new Float32Array(PCAP);
+  GLZ = new Float32Array(PCAP);
+  GLB.px = glBuf(PPX); GLB.py = glBuf(PPY); GLB.pz = glBuf(PPZ);
+}
+
+var MOBILE = Math.min(innerWidth, innerHeight) < 620;
+var N = MOBILE ? 80000 : 200000;
+
+ACTIVE = (N*0.62)|0;
+var pxs = new Float32Array(N), pys = new Float32Array(N), pzs = new Float32Array(N);
+var vx  = new Float32Array(N), vy  = new Float32Array(N), vz  = new Float32Array(N);
+var tx  = new Float32Array(N), ty  = new Float32Array(N), tz  = new Float32Array(N);
+var cr  = new Float32Array(N), cg  = new Float32Array(N), cb  = new Float32Array(N);
+var nr  = new Float32Array(N), ng  = new Float32Array(N), nb  = new Float32Array(N);
+var kk  = new Float32Array(N), wait = new Float32Array(N), seed = new Float32Array(N);
+var lxs = new Float32Array(N), lys = new Float32Array(N), seen = new Uint8Array(N);
+/* sin/cos of each particle's phase, so the idle drift needs no trig per frame */
+var psin = new Float32Array(N), pcos = new Float32Array(N);
+
+function scatter(){
+  for(var i = 0; i < N; i++){
+    var a = Math.random()*TAU, b = Math.acos(rnd(-1,1)), r = rnd(1.1, 2.8);
+    pxs[i] = Math.sin(b)*Math.cos(a)*r;
+    pys[i] = Math.sin(b)*Math.sin(a)*r;
+    pzs[i] = Math.cos(b)*r;
+    vx[i] = vy[i] = vz[i] = 0;
+    cr[i] = rnd(26, 64); cg[i] = rnd(26, 60); cb[i] = rnd(34, 74);
+    seen[i] = 0;
+    seed[i] = Math.random()*TAU;
+    psin[i] = Math.sin(seed[i]);
+    pcos[i] = Math.cos(seed[i]);
+  }
+}
+scatter();
+
+function resize(){
+  DPR = Math.min(devicePixelRatio || 1, GL ? 2 : (MOBILE ? 1.25 : 1.35));
+  var cw = cv.clientWidth  || innerWidth;
+  var ch = cv.clientHeight || innerHeight;
+  var nw = Math.max(1, Math.round(cw*DPR));
+  var nh = Math.max(1, Math.round(ch*DPR));
+  if(nw === W && nh === H) return;   /* phones fire resize on every toolbar nudge */
+  W = nw; H = nh;
+  cv.width = W; cv.height = H;
+  if(GL){ GL.viewport(0, 0, W, H); return; }
+  img = ctx.createImageData(W, H);
+  D = img.data;
+  B32 = new Uint32Array(D.buffer);
+}
+if(GL){
+  if(initGL()){
+    COLBUF = new Float32Array(N*3);
+    initPetalGL();
+  } else {
+    /* a canvas that handed out webgl can never give a 2d context, so the
+       fallback needs a brand new canvas element */
+    var nc = document.createElement("canvas");
+    nc.id = "c";
+    cv.parentNode.replaceChild(nc, cv);
+    cv = nc; ctx = cv.getContext("2d", { alpha:false });
+    window.__R = "2d";
+  }
+}
+addEventListener("resize", resize);
+addEventListener("orientationchange", function(){
+  resize(); setTimeout(resize, 250);  /* first event reports pre-rotation size */
+});
+if(window.visualViewport) visualViewport.addEventListener("resize", resize);
+resize();
+
+function dot(x, y, r, g, b, a){
+  var xi = x|0, yi = y|0;
+  if(xi < 0 || yi < 0 || xi >= W || yi >= H) return;
+  var i = (yi*W + xi) << 2;
+  D[i] = D[i] + r*a; D[i+1] = D[i+1] + g*a; D[i+2] = D[i+2] + b*a;
+}
+
+var SMAX = 13;
+function streak(x0, y0, x1, y1, r, g, b, a){
+  var dx = x1 - x0, dy = y1 - y0;
+  var steps = (Math.abs(dx) > Math.abs(dy) ? Math.abs(dx) : Math.abs(dy))|0;
+  if(steps > SMAX) steps = SMAX;
+  if(steps < 1){ dot(x1, y1, r, g, b, a); return; }
+  var sx = dx/steps, sy = dy/steps, x = x0, y = y0;
+  var fade = a/Math.pow(steps, 0.72);
+  for(var i = 0; i <= steps; i++){
+    dot(x, y, r, g, b, fade*(0.2 + 0.8*i/steps));
+    x += sx; y += sy;
+  }
+}
+
+/* ------------------------------------------------------------- sequencing */
+var topEl   = document.getElementById("top");
+var bottomEl = document.getElementById("bottom");
+var labelEl = document.getElementById("label");
+var greetEl = document.querySelector(".greet");
+var hintEl  = document.getElementById("blowHint");
+
+var CACHE = {};
+function pts(name, fn){ return CACHE[name] || (CACHE[name] = fn()); }
+
+var state = "idle", stateAt = 0, SCALE = 1, settle = 0;
+var boomUntil = 0, boomAt = -1e9, flash = 0, shake = 0, shakeSeed = 0;
+function shakeHit(v){ shake = Math.min(3.6, shake + v); shakeSeed = Math.random()*120; }
+
+var BOUQUET_MS = 8500, WORDS_MS = 4800, CAKE_AUTO_MS = 17000;
+
+function applyTargets(list, opt){
+  var count = list.length/6;
+  for(var i = 0; i < N; i++){
+    /* 48611 shares no factor with N, so (i*48611)%N is a permutation: it
+       scatters each particle's target across the WHOLE shape, so trimming
+       the count for speed thins the picture evenly. */
+    var si = (i*48611) % N;
+    var j = ((si*count/N)|0)*6;
+    tx[i] = list[j]   + rnd(-.004,.004);
+    ty[i] = list[j+1] + rnd(-.004,.004);
+    tz[i] = list[j+2] + rnd(-.004,.004);
+    nr[i] = list[j+3]; ng[i] = list[j+4]; nb[i] = list[j+5];
+    kk[i]   = rnd(0.009, 0.019);
+    wait[i] = rnd(0, 14);
+    if(opt && opt.kick){
+      var d = Math.sqrt(pxs[i]*pxs[i] + pys[i]*pys[i] + pzs[i]*pzs[i]) || 1;
+      var sp = rnd(0.16, 0.42);
+      vx[i] += pxs[i]/d*sp; vy[i] += pys[i]/d*sp; vz[i] += pzs[i]/d*sp;
+    } else {
+      var a = Math.random()*TAU, e = Math.acos(rnd(-1,1)), s2 = rnd(0.004, 0.018);
+      vx[i] += Math.sin(e)*Math.cos(a)*s2;
+      vy[i] += Math.sin(e)*Math.sin(a)*s2;
+      vz[i] += Math.cos(e)*s2;
+    }
+  }
+}
+
+function go(next, now){
+  colNeeds = 240;
+  var prev = state;
+  state = next; stateAt = now; settle = 0;
+  if(next === "cake"){
+    SCALE = 0.95;
+    blownAt = 0;
+    labelEl.textContent = "";
+    greetEl.style.opacity = "1";
+    topEl.classList.add("show");
+    bottomEl.classList.remove("show");
+    hintEl.classList.remove("show");
+    var cl = pts("cake", cake);
+    applyTargets(cl);
+    mapFlames(cl);
+    playSong(1.0);              /* everyone sings before the candles go out */
+  } else if(next === "bouquet"){
+    hintEl.classList.remove("show");
+    SCALE = 1.00;
+    labelEl.textContent = "ÇİÇEKLER";
+    greetEl.style.opacity = "1";
+    topEl.classList.add("show");
+    bottomEl.classList.add("show");
+    var burst = (prev === "cake");
+    applyTargets(pts("bouquet", bouquet), { kick: burst });
+    now = performance.now(); stateAt = now;  /* generating may have stalled */
+    if(burst){
+      boomAt = now; boomUntil = now + 1050;
+      flash = 3.0;
+      shakeHit(3.4);
+      sparkle();
+    }
+  } else if(next === "words"){
+    SCALE = 1.06;
+    labelEl.textContent = "İYİ Kİ DOĞDUN";
+    greetEl.style.opacity = "0";
+    applyTargets(pts("words", words));
+  }
+}
+
+/* the opening screen starts it; after that only the Replay button does */
+var gateEl = document.getElementById("gate");
+var lastStart = -1e9;
+
+function unlockAudio(){
+  /* Safari 16.4+ only: leave the "ambient" session, which the iPhone ringer
+     switch silences. Feature-detected, so it is a no-op in Chrome. */
+  if(navigator.audioSession){
+    try { navigator.audioSession.type = "playback"; } catch(e){}
+  }
+  initAudio();
+  if(!AC) return;
+  if(AC.state !== "running" && AC.resume) AC.resume();
+  /* some builds report "running" but stay mute until a buffer has actually
+     played inside the gesture that unlocked them */
+  try {
+    var b = AC.createBuffer(1, 1, AC.sampleRate);
+    var sNode = AC.createBufferSource();
+    sNode.buffer = b; sNode.connect(AC.destination); sNode.start(0);
+  } catch(e){}
+}
+
+function start(){
+  var t = performance.now();
+  if(t - lastStart < 400) return;   /* pointerup and click both fire for one tap */
+  lastStart = t;
+  unlockAudio();
+  stopSong();
+  gateEl.style.opacity = "";          /* inline styles beat the .gone class */
+  gateEl.classList.add("gone");
+  scatter();
+  petalFade = 0;
+  go("cake", performance.now());
+}
+
+/* blow the candles out: the flames lift away as grey smoke, then the cake bursts */
+function blow(now){
+  if(state !== "cake" || blownAt) return;
+  blownAt = now;
+  whoosh();
+  hintEl.classList.remove("show");
+  for(var k = 0; k < FCN; k++){
+    var i = FI[k];
+    tx[i] = FX0[k] + rnd(-0.10, 0.10);
+    ty[i] = FY0[k] + rnd(0.25, 0.70);
+    tz[i] += rnd(-0.05, 0.05);
+    nr[i] = ng[i] = nb[i] = rnd(50, 95);
+    kk[i] = rnd(0.010, 0.020); wait[i] = 0;
+    vy[i] += rnd(0.004, 0.012);
+  }
+  colNeeds = 90;
+}
+/* a tap anywhere blows them out (not the tap that opened the card) */
+document.addEventListener("pointerup", function(){
+  var n = performance.now();
+  if(state === "cake" && n - stateAt > 1200) blow(n);
+});
+
+/* pointerdown does NOT count as a user gesture for touch in either Safari or
+   Chrome -- only for a mouse. pointerup and click do. */
+document.getElementById("openBtn").addEventListener("click", start);
+gateEl.addEventListener("pointerup", start);   /* tapping anywhere still works */
+gateEl.addEventListener("click", start);
+document.getElementById("replay").addEventListener("click", start);
+
+/* the opening line types itself out, then the button fades in */
+(function(){
+  var el = document.getElementById("typed");
+  var txt = "Bugün çok özel biri doğdu…", spans = [], i;
+  for(i = 0; i < txt.length; i++){
+    var s = document.createElement("span");
+    s.className = "ch"; s.textContent = txt[i]; s.setAttribute("aria-hidden", "true");
+    el.appendChild(s); spans.push(s);
+  }
+  var k = 0;
+  setTimeout(function tick(){
+    if(k < spans.length){
+      var ch = spans[k++];
+      ch.classList.add("on");
+      setTimeout(tick, ch.textContent === " " ? 40 : (ch.textContent === "…" ? 420 : 85));
+    } else {
+      gateEl.classList.remove("typing");
+    }
+  }, 700);
+})();
+
+/* a lock, a phone call or an app switch suspends audio and freezes rAF.
+   Safari uses a non-standard "interrupted" state that a === "suspended"
+   test would miss, and the state clock keeps running while frames don't. */
+function wake(){
+  if(AC && AC.state !== "running" && AC.resume) AC.resume();
+  var n = performance.now(), drift = n - last;
+  if(drift > 500){ stateAt += drift; boomAt += drift; boomUntil += drift; if(blownAt) blownAt += drift; }
+  last = n;
+}
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) wake(); });
+addEventListener("pageshow", wake);
+
+/* build the shapes while the opening screen is still up, so the burst and the
+   HAPPY BIRTHDAY hand-off don't drop frames part-way through */
+(function(){
+  var fns = [cake, bouquet, words], names = ["cake", "bouquet", "words"], i = 0;
+  (function step(){
+    if(i >= fns.length) return;
+    pts(names[i], fns[i]); i++;
+    setTimeout(step, 0);
+  })();
+})();
+
+/* ----------------------------------------------- petals drifting downward
+   A separate, tiny system: a dozen petals tumbling as they fall so they
+   turn edge-on and open out again. */
+var PETALS = [], petalFade = 0;
+function makePetals(){
+  PETALS = [];
+  var tints = [ [232,70,122], [198,18,66], [252,206,216], [244,146,178], [246,224,206] ];
+  for(var i = 0; i < 12; i++){
+    PETALS.push({
+      x: rnd(-0.95, 0.95), y: rnd(-1.4, 2.0), z: rnd(-0.40, 0.70),
+      vy: rnd(0.045, 0.11), sway: rnd(0.25, 0.80), ph: rnd(0, TAU),
+      tumble: rnd(0, TAU), tv: rnd(-0.45, 0.45), ang: rnd(0, TAU),
+      s: rnd(0.095, 0.165),
+      c: mixc(tints[(Math.random()*tints.length)|0], [255,255,255], rnd(0, 0.12))
+    });
+  }
+}
+makePetals();
+
+/* ------------------------------------------------------------------ loop */
+var last = performance.now(), t0 = last;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt = Math.min((now - last)/1000, 0.05); last = now;
+  autoQuality(dt);
+  var time = (now - t0)/1000;
+  var age = now - stateAt;
+
+  /* --- state machine ------------------------------------------------- */
+  if(state === "cake"){
+    if(blownAt && now - blownAt > 650) go("bouquet", now);
+    else if(!blownAt && age > CAKE_AUTO_MS) blow(now);
+    else if(!blownAt && age > 2200) hintEl.classList.add("show");
+  }
+  else if(state === "bouquet" && age > BOUQUET_MS) go("words", now);
+  else if(state === "words" && age > WORDS_MS) go("bouquet", now);
+
+  flash *= 0.90;
+  shake *= 0.86;
+  var inBoom  = now < boomUntil + 300;
+  var flying  = age < 1600;                 /* the fly-in earns its trails */
+  SMAX = inBoom ? 30 : 14;
+  var STRK = (inBoom || flying) ? 2.0 : 6.5;
+
+  if(GL) GL.clear(GL.COLOR_BUFFER_BIT); else B32.fill(0xFF000000);
+
+  /* fit to whichever edge binds, so a tall phone fills like a wide desktop */
+  var BASE = Math.min(W*0.52, H*0.36);
+  var smag = shake*BASE*0.030;
+  var S  = BASE*SCALE;
+  var cx = W*0.5 + Math.sin(now*0.047 + shakeSeed)*smag;
+  var cy = H*0.49 + BASE*0.035
+         + Math.cos(now*0.063 + shakeSeed*1.7)*smag*0.82;
+  /* slow automatic drift only — the viewer cannot spin it */
+  var ry = Math.sin(time*0.16)*0.24;
+  var rx = Math.sin(time*0.11)*0.05;
+  var cY = Math.cos(ry), sY = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx);
+  var FOV = 3.2, movers = 0;
+
+  /* phase 1: no spring at all, barely any drag, colour frozen — the cake
+     flies apart as debris. phase 2: the spring ramps back and the same
+     particles stream in and build the flowers. */
+  var bp = clamp((now - boomAt)/1050, 0, 1);
+  var shattering = bp < 0.36;
+  var boomSoft = shattering ? 0 : Math.pow((bp - 0.36)/0.64, 1.6);
+  var damp = shattering ? 0.988 : 0.900;
+  var colorRate = shattering ? 0 : 0.055;
+  /* sin(t + seed) = sin(t)cos(seed) + cos(t)sin(seed) — so the per-frame part
+     is two trig calls total instead of three per particle */
+  var s1 = Math.sin(time*0.80), c1 = Math.cos(time*0.80);
+  var s2 = Math.sin(time*0.70), c2 = Math.cos(time*0.70);
+  var s3 = Math.sin(time*0.60), c3 = Math.cos(time*0.60);
+
+  var gain = 1.12 + flash*1.15;
+
+  /* candle flames: steered every frame, so they sway and stretch */
+  if(state === "cake" && FI && !blownAt && age > 900){
+    for(var fk = 0; fk < FCN; fk++){
+      var fi = FI[fk], hy = FY0[fk] - FLAME_Y, hr = clamp(hy/0.13, 0, 1.6);
+      var ph = FCX[fk]*31 + FCZ[fk]*17;
+      var fxN = FX0[fk] + (Math.sin(time*7.0 + ph)*0.010 + Math.sin(time*17.0 + ph*1.3)*0.005)*hr;
+      var fyN = FLAME_Y + hy*(1 + 0.10*Math.sin(time*13.0 + ph*2.1) + 0.05*Math.sin(time*31.0 + ph));
+      tx[fi] = fxN; ty[fi] = fyN;
+      pxs[fi] += (fxN - pxs[fi])*0.3; pys[fi] += (fyN - pys[fi])*0.3;
+      vx[fi] *= 0.5; vy[fi] *= 0.5;
+    }
+  }
+
+  for(var i = 0; i < ACTIVE; i++){
+    if(state === "idle"){ /* drifting, waiting to be opened */ }
+    else if(wait[i] > 0){ wait[i] -= 1; }
+    else {
+      var k = kk[i]*boomSoft, br = settle*0.009;
+      var ps = psin[i], pc = pcos[i];
+      var ox = (s1*pc + c1*ps)*br;
+      var oy = (s2*ps - c2*pc)*br;
+      var oz = (s3*pc - c3*ps)*br;
+      vx[i] = (vx[i] + (tx[i]+ox - pxs[i])*k)*damp;
+      vy[i] = (vy[i] + (ty[i]+oy - pys[i])*k)*damp;
+      vz[i] = (vz[i] + (tz[i]+oz - pzs[i])*k)*damp;
+      pxs[i] += vx[i]; pys[i] += vy[i]; pzs[i] += vz[i];
+      cr[i] += (nr[i] - cr[i])*colorRate*1.7;
+      cg[i] += (ng[i] - cg[i])*colorRate*1.7;
+      cb[i] += (nb[i] - cb[i])*colorRate*1.7;
+    }
+
+    if(GL){
+      var spd = vx[i]*vx[i] + vy[i]*vy[i] + vz[i]*vz[i];
+      if(spd > 2.0e-5) movers++;
+      continue;
+    }
+    var x = pxs[i], y = pys[i], z = pzs[i];
+    var X = x*cY - z*sY, Z = x*sY + z*cY;
+    var Y = y*cX - Z*sX, Zc = y*sX + Z*cX;
+    var p = FOV/(FOV + Zc);
+    if(p <= 0.05){ seen[i] = 0; continue; }
+
+    var sx = cx + X*S*p, sy = cy - Y*S*p;
+    var a = (0.34 + 0.66*p)*gain;
+
+    if(seen[i]){
+      var ddx = sx - lxs[i], ddy = sy - lys[i];
+      if(ddx*ddx + ddy*ddy > STRK){
+        streak(lxs[i], lys[i], sx, sy, cr[i], cg[i], cb[i], a*1.3);
+        movers++;
+      } else {
+        dot(sx, sy, cr[i], cg[i], cb[i], a);
+      }
+    } else {
+      dot(sx, sy, cr[i], cg[i], cb[i], a);
+    }
+    lxs[i] = sx; lys[i] = sy; seen[i] = 1;
+  }
+
+  if(GL){
+    /* trail length is a single number: long through the burst, a short
+       smear once the flowers are up */
+    var SHUT = inBoom ? 2.4 : (flying ? 1.7 : 0.85*(1 - settle));
+    GL.useProgram(PROG);
+    GL.uniform2f(GLU.uRotY, cY, sY);
+    GL.uniform2f(GLU.uRotX, cX, sX);
+    GL.uniform1f(GLU.uFOV, FOV);
+    GL.uniform1f(GLU.uS, S);
+    GL.uniform1f(GLU.uGain, gain);
+    GL.uniform1f(GLU.uPoint, DPR*1.45);
+    GL.uniform1f(GLU.uShutter, SHUT);
+    GL.uniform2f(GLU.uCenter, cx, cy);
+    GL.uniform2f(GLU.uView, W, H);
+    GL.uniform2f(GLU.uSquash, 1, 1);
+    var A = GLB.A;
+    /* positions move every frame; the rest only when they actually change */
+    bind1(GLB.x, A.aX, pxs); bind1(GLB.y, A.aY, pys); bind1(GLB.z, A.aZ, pzs);
+    if(SHUT > 0){ up1(GLB.vx, vx); up1(GLB.vy, vy); up1(GLB.vz, vz); }
+    attr1(GLB.vx, A.aVX); attr1(GLB.vy, A.aVY); attr1(GLB.vz, A.aVZ);
+    attr1(GLB.lit, A.aLit);
+    GL.bindBuffer(GL.ARRAY_BUFFER, GLB.col);
+    if(colNeeds > 0){            /* colours only move just after a scene change */
+      colNeeds--;
+      for(var q2 = 0, w2 = 0; q2 < ACTIVE; q2++){
+        COLBUF[w2++] = cr[q2]; COLBUF[w2++] = cg[q2]; COLBUF[w2++] = cb[q2];
+      }
+      GL.bufferSubData(GL.ARRAY_BUFFER, 0, COLBUF.subarray(0, ACTIVE*3));
+    }
+    if(A.aCol >= 0){
+      GL.enableVertexAttribArray(A.aCol);
+      GL.vertexAttribPointer(A.aCol, 3, GL.FLOAT, false, 0, 0);
+    }
+    GL.drawArrays(GL.POINTS, 0, ACTIVE);
+  }
+
+  settle += ((movers < ACTIVE*0.035 ? 1 : 0) - settle)*0.03;
+
+  /* petals only once the flowers exist, and never over the lettering */
+  var wantPetals = (state === "bouquet") ? settle : 0;
+  petalFade += (wantPetals - petalFade)*0.02;
+  if(petalFade > 0.01){
+    for(var q = 0; q < PETALS.length; q++){
+      var pt = PETALS[q];
+      pt.y -= pt.vy*dt;
+      pt.x += Math.sin(time*pt.sway + pt.ph)*0.0030;
+      pt.tumble += pt.tv*dt;
+      if(pt.y < -1.45){ pt.y = rnd(1.5, 2.1); pt.x = rnd(-0.95, 0.95); }
+
+      var sq = 0.30 + 0.70*Math.abs(Math.cos(pt.tumble));  /* never fully edge-on */
+      var pa = Math.cos(pt.ang), pb = Math.sin(pt.ang);
+      var pcol = pt.c, pAl = petalFade*0.72*(0.62 + 0.38*sq);
+      for(var m = 0; m < 95; m++){
+        var mu = Math.random();
+        var mw = Math.sin(Math.PI*Math.pow(mu, 0.6));
+        var mv = rnd(-1, 1)*mw*0.46*sq;
+        var lx2 = (mu - 0.5)*1.9*pt.s, ly2 = mv*pt.s;
+        var wx2 = pt.x + lx2*pa - ly2*pb;
+        var wy2 = pt.y + lx2*pb + ly2*pa;
+        if(GL){ PPX[m] = wx2; PPY[m] = wy2; PPZ[m] = pt.z; continue; }
+        var X2 = wx2*cY - pt.z*sY, Z2 = wx2*sY + pt.z*cY;
+        var Y2 = wy2*cX - Z2*sX, Zc2 = wy2*sX + Z2*cX;
+        var p2 = FOV/(FOV + Zc2);
+        if(p2 <= 0.05) continue;
+        dot(cx + X2*S*p2, cy - Y2*S*p2, pcol[0], pcol[1], pcol[2], pAl*(0.4 + 0.6*p2));
+      }
+      if(GL){
+        var Ap = GLB.A;
+        GL.uniform1f(GLU.uGain, pAl*1.12);
+        GL.uniform1f(GLU.uShutter, 0.0);
+        bind1(GLB.px, Ap.aX, PPX); bind1(GLB.py, Ap.aY, PPY); bind1(GLB.pz, Ap.aZ, PPZ);
+        bind1(GLB.vx, Ap.aVX, GLZ); bind1(GLB.vy, Ap.aVY, GLZ); bind1(GLB.vz, Ap.aVZ, GLZ);
+        bind1(GLB.lit, Ap.aLit, GLZ);
+        if(Ap.aCol >= 0){
+          GL.disableVertexAttribArray(Ap.aCol);
+          GL.vertexAttrib3f(Ap.aCol, pcol[0], pcol[1], pcol[2]);
+        }
+        GL.drawArrays(GL.POINTS, 0, 95);
+      }
+    }
+  }
+
+  if(!GL) ctx.putImageData(img, 0, 0);
+}
+
+stateAt = performance.now();
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
